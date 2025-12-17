@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carbon Footprint Tracker | College Campus</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .gradient-bg { background: linear-gradient(135deg, #1e3a8a 0%, #10b981 100%); }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans">
+
+    <header class="gradient-bg text-white p-6 shadow-lg text-center">
+        <h1 class="text-3xl font-bold uppercase tracking-wide">Carbon Footprint Tracker</h1>
+        <p class="mt-2 opacity-90">"Tracking today for a cleaner tomorrow" [cite: 109]</p>
+    </header>
+
+    <main class="container mx-auto px-4 py-8 max-w-5xl">
+        <div class="grid md:grid-cols-2 gap-8">
+            
+            <section class="bg-white p-8 rounded-2xl shadow-xl border border-gray-100">
+                <h2 class="text-2xl font-semibold mb-6 text-gray-800 border-b pb-2">Calculate Your Footprint</h2>
+                <form id="carbonForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Transportation (km/month by car)</label>
+                        <input type="number" id="travel" placeholder="e.g. 100" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-green-500 outline-none" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Electricity Usage (kWh/month)</label>
+                        <input type="number" id="electricity" placeholder="e.g. 150" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-green-500 outline-none" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Food Choice (Meals/month)</label>
+                        <select id="food" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-green-500 outline-none">
+                            <option value="meat">Meat-based (High Impact)</option>
+                            <option value="veg">Vegetarian (Low Impact)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Waste Generated (kg/month)</label>
+                        <input type="number" id="waste" placeholder="e.g. 10" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-green-500 outline-none" required>
+                    </div>
+                    <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-lg transition duration-300">
+                        Calculate & Project Impact
+                    </button>
+                </form>
+            </section>
+
+            <section class="space-y-6">
+                <div class="bg-white p-8 rounded-2xl shadow-xl border-t-4 border-green-500">
+                    <h2 class="text-xl font-semibold text-gray-800 mb-4">Current Monthly Impact</h2>
+                    <div class="flex items-center justify-between">
+                        <span class="text-5xl font-bold text-green-600" id="resultValue">0</span>
+                        <span class="text-gray-500 font-medium text-lg">kg CO2e / Month</span>
+                    </div>
+                    <p class="mt-4 text-sm text-gray-600 italic">*Average person emits ~400kg per month [cite: 36]</p>
+                </div>
+
+                <div class="bg-gray-800 text-white p-6 rounded-2xl shadow-lg">
+                    <h3 class="text-lg font-bold mb-3">Campus Leaderboard 🏆</h3>
+                    <ul class="text-sm space-y-2 opacity-80" id="leaderboard">
+                        <li class="flex justify-between"><span>1. Anonymous Student</span> <span>120kg</span></li>
+                        <li class="flex justify-between"><span>2. Eco-Warrior 45</span> <span>145kg</span></li>
+                    </ul>
+                </div>
+            </section>
+        </div>
+
+        <section class="mt-12 bg-white p-8 rounded-2xl shadow-xl">
+            <h2 class="text-2xl font-bold mb-6 text-center text-gray-800">1-Year Reduction Projection</h2>
+            <div class="h-[400px]">
+                <canvas id="projectionChart"></canvas>
+            </div>
+            <p class="mt-6 text-center text-gray-600 max-w-2xl mx-auto">
+                By practicing sustainable habits like walking to campus and reducing canteen waste, your emissions can drop significantly over 12 months[cite: 39, 42].
+            </p>
+        </section>
+    </main>
+
+    <footer class="mt-12 p-8 bg-gray-100 text-center text-gray-500 border-t">
+        <p>Project Guided by Dr. Rajendra Prasad Reddy </p>
+        <p class="text-xs mt-2">Submitted by: Pallabi S, Prerana S, Nithin H [cite: 5, 6, 7]</p>
+    </footer>
+
+    <script>
+        const ctx = document.getElementById('projectionChart').getContext('2d');
+        let myChart;
+
+        // Emission Factors [cite: 45, 89]
+        const FACTORS = {
+            travel: 0.170, // 170g per km [cite: 48]
+            electricity: 0.85, // kg per kWh (Global Avg)
+            meatMeal: 3.5,
+            vegMeal: 1.2,
+            waste: 2.1
+        };
+
+        document.getElementById('carbonForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            // 1. Get User Input 
+            const travel = parseFloat(document.getElementById('travel').value);
+            const electricity = parseFloat(document.getElementById('electricity').value);
+            const foodType = document.getElementById('food').value;
+            const waste = parseFloat(document.getElementById('waste').value);
+
+            // 2. Calculate Initial [cite: 89]
+            const foodImpact = foodType === 'meat' ? FACTORS.meatMeal * 30 : FACTORS.vegMeal * 30;
+            const totalMonthly = (travel * FACTORS.travel) + (electricity * FACTORS.electricity) + foodImpact + (waste * FACTORS.waste);
+
+            document.getElementById('resultValue').innerText = totalMonthly.toFixed(2);
+
+            // 3. Generate Projection Data (Simulating 10% reduction each month) [cite: 74]
+            const monthlyData = [];
+            const labels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            let currentLevel = totalMonthly;
+
+            for(let i=0; i<12; i++) {
+                monthlyData.push(currentLevel.toFixed(2));
+                currentLevel *= 0.90; // 10% monthly improvement through eco-habits [cite: 42]
+            }
+
+            // 4. Update Chart [cite: 79]
+            if (myChart) myChart.destroy();
+            myChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Projected Monthly Emission (kg CO2e)',
+                        data: monthlyData,
+                        backgroundColor: 'rgba(16, 185, 129, 0.7)',
+                        borderColor: '#059669',
+                        borderWidth: 2,
+                        borderRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
